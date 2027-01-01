@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-import base64, io, json, logging, os, subprocess
+import base64, io, json, logging, os, subprocess, sys
 from fontTools import subset
 from fontTools.ttLib import TTFont
 
@@ -35,6 +35,9 @@ def gh(*args):
 
 
 def prs():
+    """→ (merged PR count, public PRs newest first, stars per public repo, repo count).
+    The private part is live when gh can see those repos (your login), else PROFILE_PRIVATE_PRS /
+    PROFILE_PRIVATE_REPOS: CI's token only sees public repos. `gen.py --private-counts` prints them."""
     merged = gh("search", "prs", "--author", LOGIN, "--merged", "--limit", "500",
                 "--json", "repository,title,closedAt,url")
     merged = [p for p in merged if p["repository"]["nameWithOwner"] not in EXCLUDE]
@@ -46,7 +49,16 @@ def prs():
     public = [p for p in merged if not private[p["repository"]["nameWithOwner"]]]
     public.sort(key=lambda p: p["closedAt"], reverse=True)
     stars = {r: gh("api", f"repos/{r}")["stargazers_count"] for r in {p["repository"]["nameWithOwner"] for p in public}}
-    return merged, public, stars, len({r for r in private})
+    hidden_prs, hidden_repos = len(merged) - len(public), sum(private.values())
+    if os.environ.get("PROFILE_PRIVATE_PRS"):  # CI passes unset repo variables as ""
+        hidden_prs, hidden_repos = int(os.environ["PROFILE_PRIVATE_PRS"]), int(os.environ["PROFILE_PRIVATE_REPOS"])
+    elif os.environ.get("GITHUB_ACTIONS"):
+        sys.exit("PROFILE_PRIVATE_PRS / PROFILE_PRIVATE_REPOS unset: CI can't see private repos, refusing to publish low counts")
+    if "--private-counts" in sys.argv:
+        print(f"PROFILE_PRIVATE_PRS={hidden_prs} PROFILE_PRIVATE_REPOS={hidden_repos}")
+        sys.exit(0)
+    return len(public) + hidden_prs, public, stars, len(stars) + hidden_repos
+
 
 def esc(s):
     return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
@@ -206,7 +218,7 @@ def hero(merged, repos, site=False):
         ("mux", icons([("tmux", "tmux")])),
         ("editor", "neovim · lazyvim"),
         ("shell", "zsh + starship"),
-        ("prs", f"{len(merged)} merged across {repos} repos"),
+        ("prs", f"{merged} merged across {repos} repos"),
     ]
     rows = 2 + 2 + len(info) + 3
     svg, y = window(rows, "karthikeyan — tmux", open_bottom=True)
@@ -301,7 +313,7 @@ def oss(merged, public, stars, site=False):
             (f"{repo.split('/')[1][:13]:<14}", SAND, True), (f"{star:<7}", OLIVE, False), (title, FG, False)])
         if site:
             svg.parts[-1] = f'<a href="{esc(p["url"])}">{svg.parts[-1]}</a>'
-    hidden = len(merged) - len(public)
+    hidden = merged - len(public)
     line(svg, y, 3 + len(shown), [("+ ", ORANGE, True), (str(hidden), ORANGE, True),
                                   (" more merged in private repos", DIM, False)])
     return svg.render(f"{len(public)} public merged pull requests, {hidden} more in private repos", embed=not site)
