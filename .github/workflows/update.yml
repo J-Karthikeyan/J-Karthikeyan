@@ -34,7 +34,7 @@ jobs:
           python-version: "3.12"
       - name: regenerate
         run: |
-          pip install fonttools
+          pip install fonttools==4.60.2 # same as the Mac, so both write identical bytes
           python gen.py
           git add assets site
           if ! git diff --cached --quiet; then

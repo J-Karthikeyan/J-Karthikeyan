@@ -405,9 +405,17 @@ def rice(site=False):
     return svg.render("dotfiles: tmux, neovim, ghostty, kitty, starship, yazi, rift, zsh", embed=not site)
 
 
+# browser tab icon: a ❯_ prompt, as shapes so it's crisp at 16px
+FAVICON = "data:image/svg+xml," + (
+    f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="{BG1}"/>'
+    f'<path d="M8 9l7 7-7 7" fill="none" stroke="{ORANGE}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>'
+    f'<path d="M18 23h7" stroke="{SAND}" stroke-width="3.5" stroke-linecap="round"/></svg>'
+).replace("#", "%23").replace("<", "%3C").replace(">", "%3E").replace('"', "'")
+
 PAGE = """<!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>karthikeyan — tmux</title>
+<link rel="icon" href="{favicon}">
 <style>{faces} {text_css}
 html{{color-scheme:dark;background:#0b0908}}
 body{{margin:0;min-height:100dvh;display:grid;place-items:center;padding:24px 16px;box-sizing:border-box}}
@@ -457,7 +465,7 @@ def site(merged, public, stars, repos):
         windows.append(f'<section id="w-{name}"{hidden}>{panel}{svg.render(f"tmux window {i + 1}: {name}", embed=False)}</section>')
     windows = "\n".join(windows)
     chars = set(windows)  # every character in the markup: a superset of what's drawn, so nothing renders as tofu
-    return PAGE.format(faces=font_face(False, chars) + font_face(True, chars), text_css=TEXT_CSS, fg=FG, dim=DIM, border=BORDER, band=BAND, orange=ORANGE,
+    return PAGE.format(faces=font_face(False, chars) + font_face(True, chars), text_css=TEXT_CSS, favicon=FAVICON, fg=FG, dim=DIM, border=BORDER, band=BAND, orange=ORANGE,
                        aspect=W / (38 + PAD + SITE_ROWS * LH + round(CELL_H + 14, 1)),  # window + bar
                        login=LOGIN, tabs=json.dumps(TABS), windows=windows)
 

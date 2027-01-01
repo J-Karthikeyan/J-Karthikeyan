@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Daily on this Mac (launchd, 13:00): count private merged PRs with your own gh login, which CI
+# can't see, and store them as the repo variables the workflow reads. If they changed, run the
+# workflow so the profile updates now instead of at the next 06:00 run.
+set -euo pipefail
+cd "$(dirname "$0")"
+# .env (gitignored) holds PROFILE_EXCLUDE
+set -a; source .env; set +a
+
+# assigned first: a failure inside eval "$(...)" wouldn't stop set -e
+counts=$(python3 gen.py --private-counts)
+eval "$counts" # sets PROFILE_PRIVATE_PRS and PROFILE_PRIVATE_REPOS
+
+changed=0
+for name in PROFILE_PRIVATE_PRS PROFILE_PRIVATE_REPOS; do
+  if [[ "$(gh variable get "$name")" != "${!name}" ]]; then
+    gh variable set "$name" -b "${!name}"
+    changed=1
+  fi
+done
+if ((changed)); then
+  gh workflow run update
+fi
+
+echo "$(date '+%F %T') prs=$PROFILE_PRIVATE_PRS repos=$PROFILE_PRIVATE_REPOS changed=$changed"
