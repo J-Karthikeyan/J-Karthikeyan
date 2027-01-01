@@ -393,13 +393,6 @@ def rice(site=False):
     return svg.render("dotfiles: tmux, neovim, ghostty, kitty, starship, yazi, rift, zsh", embed=not site)
 
 
-def bye():
-    svg = Svg(48)
-    svg.text(PAD, 20, [("❯ ", ORANGE, True), ("exit", FG, False)])
-    svg.text(PAD, 40, [("[process exited 0]", DIM, False)])
-    return svg.render("exit")
-
-
 PAGE = """<!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>karthikeyan — tmux</title>
@@ -464,8 +457,7 @@ def main():
     os.makedirs(site_dir, exist_ok=True)
     with open(os.path.join(site_dir, "index.html"), "w") as f:
         f.write(site(merged, public, stars, repos))
-    files = {"hero.svg": hero(merged, repos), "oss.svg": oss(merged, public, stars),
-             "work.svg": work(), "rice.svg": rice(), "exit.svg": bye()}
+    files = {"hero.svg": hero(merged, repos)}  # the README shows only the fastfetch window; the rest lives on the site
     widths = []
     for i, (body, w) in enumerate(bar_segments("about")):
         files[f"bar-{i + 1}.svg"] = body
