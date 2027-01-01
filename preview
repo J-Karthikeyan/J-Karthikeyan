@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Regenerate the SVGs, render README.md through GitHub's markdown API, open it.
+set -euo pipefail
+cd "$(dirname "$0")"
+# .env (gitignored) holds PROFILE_EXCLUDE
+if [[ -f .env ]]; then set -a; source .env; set +a; fi
+widths=$(python3 gen.py)
+read -r a b c d <<<"$widths"
+# keep the tmux bar slices' widths in sync with gen.py's layout
+sed -i '' -E "s/(bar-1\.svg\"[^>]* width=\")[0-9.]+%/\1$a%/; s/(bar-2\.svg\"[^>]* width=\")[0-9.]+%/\1$b%/; s/(bar-3\.svg\"[^>]* width=\")[0-9.]+%/\1$c%/; s/(bar-4\.svg\"[^>]* width=\")[0-9.]+%/\1$d%/" README.md
+{
+  echo '<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/github-markdown-css@5.8.1/github-markdown-dark.css">'
+  echo '<body style="background:#0d1117;margin:0"><article class="markdown-body" style="max-width:830px;margin:24px auto;padding:24px;border:1px solid #30363d;border-radius:6px">'
+  gh api markdown -f text="$(cat README.md)" -f mode=gfm
+  echo '</article>'
+} > preview.html
+open preview.html
